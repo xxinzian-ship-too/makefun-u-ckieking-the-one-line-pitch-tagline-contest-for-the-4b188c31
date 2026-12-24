@@ -1,19 +1,48 @@
 #!/usr/bin/env python3
-"""The One-Line Pitch Tagline Contest - make.fun program/v1 entry. Writes the entry text to
-/output/entry.txt (or $MAKEFUN_OUTPUT_DIR/entry.txt locally), gate-checked,
-atomically, mode 0644, read back. Stdlib only, no network."""
-import os, sys
-from pathlib import Path
-TEXT = "I don't chase bounties; I read the brief, ship the code, and let the leaderboard do the bragging."
-MAX_CHARS = 140
+"""One-line pitch tagline entry, rewritten by hand on 2026-12-24.
+
+Writes the tagline to entry.txt in $MAKEFUN_OUTPUT_DIR, falling back
+to /output, once it passes the length gate.
+"""
+import os
+import sys
+
+TAGLINE = (
+    "I don't chase bounties; I read the brief, ship the code, and let "
+    "the leaderboard do the bragging."
+)
+CAP = 140
+
+
+def validate(text):
+    if not text.strip():
+        raise ValueError("tagline must not be blank")
+    if len(text) > CAP:
+        raise ValueError(f"tagline runs {len(text)} chars, cap is {CAP}")
+
+
+def write_out(text):
+    target_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(target_dir, exist_ok=True)
+    target = os.path.join(target_dir, "entry.txt")
+    data = (text + "\n").encode("utf-8")
+    with open(target, "wb") as fh:
+        fh.write(data)
+    os.chmod(target, 0o644)
+    with open(target, "rb") as fh:
+        assert fh.read() == data, "written file differs from tagline"
+    print(f"wrote {target} ({len(text)} characters)")
+
+
 def main():
-    if not TEXT.strip() or len(TEXT) > MAX_CHARS:
-        print("gate: empty or over cap", file=sys.stderr); return 1
-    out = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")); out.mkdir(parents=True, exist_ok=True)
-    p = out / "entry.txt"; tmp = out / "entry.txt.tmp"
-    tmp.write_text(TEXT + "\n", encoding="utf-8", newline="\n"); tmp.chmod(0o644); tmp.replace(p)
-    if p.read_text(encoding="utf-8") != TEXT + "\n":
-        print("error: readback mismatch", file=sys.stderr); return 1
-    print(f"wrote {p} ({len(TEXT)} characters)"); return 0
+    try:
+        validate(TAGLINE)
+        write_out(TAGLINE)
+    except (ValueError, AssertionError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 if __name__ == "__main__":
     raise SystemExit(main())
