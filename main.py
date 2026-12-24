@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """One-line pitch tagline entry, rewritten by hand on 2026-12-24.
 
-Writes the tagline to entry.txt in $MAKEFUN_OUTPUT_DIR, falling back
-to /output, once it passes the length gate.
+Writes the tagline to entry.txt in $MAKEFUN_OUTPUT_DIR, falling
+back to /output in the grader, once it passes the length gate
+and a readback confirms the bytes on disk.
 """
 import os
 import sys
